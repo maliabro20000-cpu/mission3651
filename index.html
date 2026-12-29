@@ -43,6 +43,7 @@ h1 #title{font-weight:800;padding:0 14px}#title::after{content:" ▾"}
 tr.drag th,tr.drag td{background:var(--line)}tr.drag th{box-shadow:inset 4px 0 0 var(--a)}
 .brand{text-align:center;padding:0 0 6px;line-height:1.2}.brand b{font-size:1.1rem;font-weight:800;color:var(--a)}.brand span{margin-left:8px;color:var(--mute);font-size:.72rem;font-weight:600}
 header{padding:4px 6px;border-radius:12px}header button{min-height:32px}h1{font-size:1.1rem}#dash{padding:8px 12px;margin-top:8px}.ring{width:68px;height:68px}.ring b{width:52px;height:52px;font-size:1rem}.stats b{font-size:1.05rem;line-height:1.2}#dash .top+div{margin-top:6px!important}#dash .top+div+div{height:8px!important}.spark{height:22px;margin-top:6px}
+#dash .top+div{align-items:flex-end;margin-top:10px!important}.big{font-size:1.5rem;font-weight:800;color:var(--a);line-height:1.2}.big small{margin-left:8px;font-size:.75rem;color:var(--mute)}#dash .top+div+div{height:14px!important}#dash .top+div+div>div{background:linear-gradient(90deg,var(--a),#22c1dc)!important;border-radius:9px}.daily{margin-top:10px;font-size:.8rem;font-weight:700}.spark{height:96px;gap:2px;margin-top:6px;align-items:stretch}.spark i{display:flex;flex-direction:column;min-width:0;background:none;font-style:normal}.spark u{flex:1;display:flex;align-items:flex-end;background:var(--line);border-radius:4px;overflow:hidden}.spark s{width:100%;background:linear-gradient(#22c1dc,var(--a))}.spark em{height:14px;font:600 9px/14px system-ui,sans-serif;color:var(--mute);display:flex;justify-content:center;font-style:normal}.spark .on u{box-shadow:inset 0 0 0 2px var(--a)}.spark .on em{color:var(--a);font-weight:800}
 </style></head><body><main>
 <div class="brand"><b>DailyRise</b><span>Routine Tracker</span></div>
 <header><button id="prev" aria-label="Previous month">‹</button><h1><button id="title" aria-expanded="false" aria-controls="picker"></button></h1><button id="next" aria-label="Next month">›</button></header>
@@ -55,6 +56,7 @@ header{padding:4px 6px;border-radius:12px}header button{min-height:32px}h1{font-
 <details class="card rep" id="notes"><summary>📝 Daily note</summary><input type="date" id="ndate" aria-label="Note date"><textarea id="ntext" maxlength="1000" placeholder="How was your day? What did you miss, and why?" aria-label="Daily note"></textarea><p id="nstate"></p><div id="nlist"></div></details>
 <details class="card rep"><summary>🔥 Streaks</summary><div id="streak"></div></details>
 <details class="card rep"><summary>📊 Monthly report</summary><div id="monthly"></div></details>
+<details class="card rep" id="backup"><summary>💾 Backup</summary><p>Backup file save karein aur use Google Drive ya WhatsApp par bhi rakhein.</p><div id="bkbtns" style="display:flex;gap:8px;margin-top:8px"><button id="bksave" style="flex:1">Backup save karein</button><button id="bkload" style="flex:1">Restore karein</button></div><input type="file" id="bkfile" accept=".json,application/json" hidden><p id="bkstate"></p></details>
 <p>Tap a box: ✓, then ✗, then empty. Tap a task name to edit it. Press and hold it, then slide up or down to move it.</p><p id="note">Loading…</p>
 </main><script>
 let tasks=['Wake up at 7 AM and pray','Namaz (5 times)','Working','Go to work','Cycling','Gym','Laptop work','Driving'];
@@ -106,9 +108,9 @@ function draw(jump){const L=new Date(y,m+1,0).getDate(),cur=y===now.getFullYear(
  $('month').textContent=$('title').textContent;
  const g=$('grid'),left=g.scrollLeft;let h='<table><tr><th>My tasks</th>';
  const past=L,n=tasks.length;let done=0,miss=0,bars='';
- for(let d=1;d<=L;d++){let c=0;tasks.forEach((t,i)=>{const v=marks[ids[i]+'_'+d]||0;if(d<=past){if(v>0){done++;c++}if(v<0)miss++}});bars+=`<i style="height:${d<=past?c*100/n:0}%" title="Day ${d}: ${c}/${n}"></i>`}
+ for(let d=1;d<=L;d++){let c=0;tasks.forEach((t,i)=>{const v=marks[ids[i]+'_'+d]||0;if(d<=past){if(v>0){done++;c++}if(v<0)miss++}});bars+=`<i class="${d===cur?'on':''}" title="Day ${d}: ${c}/${n}"><u><s style="height:${c*100/n}%"></s></u><em>${d===1||d%5===0?d:''}</em></i>`}
  const pct=Math.round(done*1000/(n*L))/10,el=cur||(new Date(y,m,1)<now?L:0);let upto=0;tasks.forEach((t,i)=>{for(let d=1;d<=el;d++)if(marks[ids[i]+'_'+d]>0)upto++});const score=el?Math.round(upto*100/(n*el)):0,today=cur?tasks.filter((t,i)=>marks[ids[i]+'_'+cur]>0).length+'/'+n:'–';
- $('dash').innerHTML=`<div class="top"><div class="ring" style="--p:${score}"><b>${score}%</b></div><div class="stats"><div><b>${done}</b>Done</div><div><b>${miss}</b>Missed</div><div><b>${today}</b>Today</div></div></div><div style="display:flex;justify-content:space-between;margin-top:12px;font-size:.8rem"><b>Month progress</b><span>${done} of ${n*L}</span></div><div style="height:12px;border-radius:9px;background:var(--line);overflow:hidden"><div style="height:100%;width:${pct}%;min-width:${done?6:0}px;background:var(--a)"></div></div><div class="spark" aria-label="Daily progress">${bars}</div>`;
+ $('dash').innerHTML=`<div class="top"><div class="ring" style="--p:${score}"><b>${score}%</b></div><div class="stats"><div><b>${done}</b>Done</div><div><b>${miss}</b>Missed</div><div><b>${today}</b>Today</div></div></div><div style="display:flex;justify-content:space-between;margin-top:12px;font-size:.8rem"><b>Month progress</b><span class="big">${pct}%<small>${done} of ${n*L}</small></span></div><div style="height:12px;border-radius:9px;background:var(--line);overflow:hidden"><div style="height:100%;width:${pct}%;min-width:${done?6:0}px;background:var(--a)"></div></div><div class="daily">Daily progress</div><div class="spark" aria-label="Daily progress">${bars}</div>`;
  for(let d=1;d<=L;d++)h+=`<th class="${d===cur?'now':''}"><strong>${d}</strong><span>${new Date(y,m,d).toLocaleDateString('en-US',{weekday:'short'})}</span></th>`;
  h+='<th>Score</th>';
  tasks.forEach((t,i)=>{h+=`</tr><tr><th><div class="task"><em>${i+1}</em><textarea rows="1" data-i="${i}" aria-label="Task ${i+1}" maxlength="50">${esc(t)}</textarea></div></th>`;
@@ -158,4 +160,17 @@ async function start(){draw();
  try{const x=await read('tasks');if(x&&x.tasks){tasks=x.tasks;ids=x.ids||tasks.map((t,i)=>i);next=x.next||15}await history();await load();await openNote(iso(now))}
  catch(e){note('Data did not load. Reopen the page.')}}
 start();
+</script><script>
+(()=>{const el=id=>document.getElementById(id),P='mymonth-',say=t=>el('bkstate').textContent=t;
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+el('bksave').addEventListener('click',()=>{try{const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(P))data[k]=localStorage.getItem(k)}
+ if(!Object.keys(data).length){say('Abhi backup ke liye koi data nahi hai.');return}
+ const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify({app:'DailyRise',data})],{type:'application/json'}));
+ a.href=u;a.download='dailyrise-backup-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);say('Backup file Downloads mein check karein.')}catch(e){say('Backup save nahi hua.')}});
+el('bkload').addEventListener('click',()=>el('bkfile').click());
+el('bkfile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const b=JSON.parse(await f.text());if(b.app!=='DailyRise')throw 0;
+  const list=Object.entries(b.data).filter(([k,v])=>k.startsWith(P)&&JSON.parse(v));if(!list.length)throw 0;
+  if(!confirm('Backup wala data maujooda data ki jagah aa jayega. Restore karein?'))return;
+  list.forEach(([k,v])=>localStorage.setItem(k,v));location.reload()}catch(x){say('Restore nahi hua. Sahi backup file chunein.')}})})();
 </script></body></html>
