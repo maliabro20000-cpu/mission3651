@@ -1,0 +1,67 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My Daily Routine</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b0a1a">
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#27184d,#0b0a1a 55%) fixed #0b0a1a;color:#eee;font:15px system-ui,sans-serif;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 40px}
+main{max-width:480px;margin:auto}button,input{font:inherit;color:#fff;background:#17142e;border:1px solid #3b3466;border-radius:12px;padding:10px}
+.row{display:flex;gap:8px;align-items:center}.row>.g{flex:1;min-width:0;overflow-wrap:anywhere}
+.card{margin-top:12px;padding:14px;border:1px solid #6d5bd0;border-radius:20px;background:#110f24;box-shadow:0 0 18px #6d5bd055}
+h1{font-size:1.3rem;margin:0;text-align:center;color:#c4b5fd}h2{margin:0;font-size:1.3rem}
+.ring{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(#110f24 60%,transparent 62%),conic-gradient(#4ade80 var(--p),#2a2650 0);font-weight:700}
+.habit{margin-top:8px;padding:8px 8px 8px 12px;background:#17142e;border-radius:14px}
+.habit button{width:48px}.y{background:#15803d!important}.n{background:#c62828!important}
+.wrap{overflow-x:auto;margin-top:8px}table{border-collapse:separate;border-spacing:3px;text-align:center}
+th{font-size:.7rem;color:#c4b5fd}tbody th{position:sticky;left:0;background:#110f24;text-align:left;max-width:96px;min-width:96px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+thead button{padding:4px 0;width:36px;font-size:.7rem;line-height:1.3}thead .on{background:#6d5bd0}
+td{width:36px;height:32px;border-radius:8px;background:#1d1a38}
+</style></head><body><main>
+<h1>My Daily Routine</h1>
+<div class="row card"><button id="prev" aria-label="Previous day">‹</button><div class="g" style="text-align:center"><h2 id="dow"></h2><div id="date"></div><small id="clock"></small></div><button id="next" aria-label="Next day">›</button></div>
+<div class="card"><div class="row"><div class="ring" id="ring"></div><div class="g" id="sum"></div></div><div id="habits"></div>
+<div class="row" style="margin-top:12px"><input class="g" id="new" maxlength="40" placeholder="New habit"><button id="add">+ Add</button></div>
+<button id="edit" style="width:100%;margin-top:8px">✎ Edit habits</button></div>
+<div class="card"><div class="row"><button id="pm" aria-label="Previous month">‹</button><h2 class="g" id="month" style="text-align:center"></h2><button id="nm" aria-label="Next month">›</button></div><div class="wrap" id="wrap"><table id="t"></table></div></div>
+<div class="row card"><button class="g" id="bk">Save backup</button><button class="g" id="rs">Restore</button><input type="file" id="rf" hidden></div><p id="msg"></p>
+</main><script>
+const $=i=>document.getElementById(i),KEY="routine_v1",el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+let D={habits:["Fajr","Dhuhr","Asr","Maghrib","Isha","Jogging","Study"].map((name,i)=>({id:"h"+i,name})),marks:{}},editing=false;
+try{D=JSON.parse(localStorage.getItem(KEY))||D}catch(e){}
+let day=new Date();day.setHours(12,0,0,0);
+const key=d=>d.toLocaleDateString("en-CA"),fmt=(d,o)=>d.toLocaleDateString("en-US",o);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){$("msg").textContent="Could not save on this device."}};
+const count=(k,s)=>D.habits.filter(h=>D.marks[k]?.[h.id]===s).length;
+function draw(){
+ const k=key(day),y=count(k,"y"),n=count(k,"n"),all=D.habits.length,p=all?Math.round(y/all*100):0;
+ $("dow").textContent=fmt(day,{weekday:"long"});$("date").textContent=fmt(day,{day:"numeric",month:"long",year:"numeric"});
+ $("ring").textContent=p+"%";$("ring").style.setProperty("--p",p+"%");$("sum").textContent=`✓ ${y} done · ✗ ${n} missed · ${all-y-n} left`;
+ const L=$("habits");L.innerHTML="";
+ D.habits.forEach(h=>{const r=el("div",null,"row habit");
+  if(editing){const i=el("input",null,"g");i.value=h.name;i.oninput=()=>{h.name=i.value;save();month()};
+   const x=el("button","🗑");x.onclick=()=>{if(!x.dataset.ok){x.dataset.ok=1;x.textContent="Sure?";return}D.habits=D.habits.filter(a=>a!==h);save();draw()};r.append(i,x)}
+  else{r.append(el("span",h.name,"g"));[["y","✓"],["n","✗"]].forEach(([s,t])=>{const cur=D.marks[k]?.[h.id],b=el("button",t,cur===s?s:"");
+   b.onclick=()=>{D.marks[k]={...D.marks[k],[h.id]:cur===s?"":s};save();draw()};r.append(b)})}
+  L.append(r)});
+ $("edit").textContent=editing?"✓ Finish editing":"✎ Edit habits";month();
+}
+function month(){
+ const Y=day.getFullYear(),M=day.getMonth(),days=new Date(Y,M+1,0).getDate(),t=$("t"),left=$("wrap").scrollLeft;
+ $("month").textContent=fmt(day,{month:"long",year:"numeric"});t.innerHTML="";
+ const head=t.createTHead().insertRow();head.append(el("th"));const body=t.createTBody();
+ const rows=D.habits.map(h=>{const r=body.insertRow();r.append(el("th",h.name));return r});
+ let on;
+ for(let i=1;i<=days;i++){const d=new Date(Y,M,i,12),k=key(d),th=el("th"),b=el("button",null,i===day.getDate()?"on":"");
+  b.append(fmt(d,{weekday:"short"}),el("br"),String(i));b.onclick=()=>{day=d;draw()};th.append(b);head.append(th);if(i===day.getDate())on=b;
+  D.habits.forEach((h,j)=>{const s=D.marks[k]?.[h.id]||"";rows[j].insertCell().replaceWith(el("td",s==="y"?"✓":s==="n"?"✗":"",s))})}
+ $("wrap").scrollLeft=left;
+ if(on){const w=$("wrap"),a=on.getBoundingClientRect(),c=w.getBoundingClientRect();if(a.right>c.right||a.left<c.left+100)w.scrollLeft+=a.left-c.left-140}
+}
+const move=n=>{day.setDate(day.getDate()+n);draw()},shift=n=>{day=new Date(day.getFullYear(),day.getMonth()+n,1,12);draw()};
+$("prev").onclick=()=>move(-1);$("next").onclick=()=>move(1);$("pm").onclick=()=>shift(-1);$("nm").onclick=()=>shift(1);
+$("edit").onclick=()=>{editing=!editing;draw()};
+$("add").onclick=()=>{const v=$("new").value.trim();if(!v)return;D.habits.push({id:"h"+Date.now(),name:v});$("new").value="";save();draw()};
+$("bk").onclick=()=>{const a=el("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:"application/json"}));a.download="routine-backup-"+key(new Date())+".json";a.click();$("msg").textContent="Backup saved in Downloads."};
+$("rs").onclick=()=>$("rf").click();
+$("rf").onchange=async()=>{try{const o=JSON.parse(await $("rf").files[0].text());if(!Array.isArray(o.habits)||!o.marks)throw 0;D=o;save();draw();$("msg").textContent="Backup restored."}catch(e){$("msg").textContent="This is not a routine backup file."}};
+setInterval(()=>$("clock").textContent=new Date().toLocaleTimeString("en-US"),1000);
+draw();if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script></body></html>
