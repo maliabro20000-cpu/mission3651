@@ -44,6 +44,8 @@ tr.drag th,tr.drag td{background:var(--line)}tr.drag th{box-shadow:inset 4px 0 0
 .brand{text-align:center;padding:0 0 6px;line-height:1.2}.brand b{font-size:1.1rem;font-weight:800;color:var(--a)}.brand span{margin-left:8px;color:var(--mute);font-size:.72rem;font-weight:600}
 header{padding:4px 6px;border-radius:12px}header button{min-height:32px}h1{font-size:1.1rem}#dash{padding:8px 12px;margin-top:8px}.ring{width:68px;height:68px}.ring b{width:52px;height:52px;font-size:1rem}.stats b{font-size:1.05rem;line-height:1.2}#dash .top+div{margin-top:6px!important}#dash .top+div+div{height:8px!important}.spark{height:22px;margin-top:6px}
 #dash .top+div{align-items:flex-end;margin-top:10px!important}.big{font-size:1.5rem;font-weight:800;color:var(--a);line-height:1.2}.big small{margin-left:8px;font-size:.75rem;color:var(--mute)}#dash .top+div+div{height:14px!important}#dash .top+div+div>div{background:linear-gradient(90deg,var(--a),#22c1dc)!important;border-radius:9px}.daily{margin-top:10px;font-size:.8rem;font-weight:700}.spark{height:96px;gap:2px;margin-top:6px;align-items:stretch}.spark i{display:flex;flex-direction:column;min-width:0;background:none;font-style:normal}.spark u{flex:1;display:flex;align-items:flex-end;background:var(--line);border-radius:4px;overflow:hidden}.spark s{width:100%;background:linear-gradient(#22c1dc,var(--a))}.spark em{height:14px;font:600 9px/14px system-ui,sans-serif;color:var(--mute);display:flex;justify-content:center;font-style:normal}.spark .on u{box-shadow:inset 0 0 0 2px var(--a)}.spark .on em{color:var(--a);font-weight:800}
+.tm{display:block;width:100%;min-height:26px;margin-top:4px;padding:2px 4px;border-radius:7px;background:var(--bg);color:var(--mute);font:700 11px/1.3 ui-monospace,Menlo,Consolas,monospace;white-space:nowrap}.tm.set{color:var(--a);border-color:var(--a)}.tm.live{background:var(--a);color:#fff;box-shadow:0 0 8px var(--a)}
+dialog{width:min(320px,90vw);border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:16px}dialog::backdrop{background:#0008}dialog label{display:block;margin-top:10px;font-size:.8rem;font-weight:700}dialog input{display:block;width:100%;min-height:44px;margin-top:4px;padding:0 10px;font:700 18px ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px}dialog div{display:flex;gap:6px}dialog div button{flex:1;font-size:.8rem}#tsave{background:var(--a);color:#fff}#terr{color:var(--no);margin:8px 0}
 </style></head><body><main>
 <div class="brand"><b>DailyRise</b><span>Routine Tracker</span></div>
 <header><button id="prev" aria-label="Previous month">‹</button><h1><button id="title" aria-expanded="false" aria-controls="picker"></button></h1><button id="next" aria-label="Next month">›</button></header>
@@ -58,10 +60,17 @@ header{padding:4px 6px;border-radius:12px}header button{min-height:32px}h1{font-
 <details class="card rep"><summary>📊 Monthly report</summary><div id="monthly"></div></details>
 <details class="card rep" id="backup"><summary>💾 Backup</summary><p>Backup file save karein aur use Google Drive ya WhatsApp par bhi rakhein.</p><div id="bkbtns" style="display:flex;gap:8px;margin-top:8px"><button id="bksave" style="flex:1">Backup save karein</button><button id="bkload" style="flex:1">Restore karein</button></div><input type="file" id="bkfile" accept=".json,application/json" hidden><p id="bkstate"></p></details>
 <p>Tap a box: ✓, then ✗, then empty. Tap a task name to edit it. Press and hold it, then slide up or down to move it.</p><p id="note">Loading…</p>
+<dialog id="tdlg"><b id="tname"></b><label>Kab se<input type="time" id="tfrom"></label><label>Kab tak (zaroori nahi)<input type="time" id="tto"></label><p id="terr"></p><div><button id="tsave">Save</button><button id="tclear">Time hatayein</button><button id="tcancel">Band karein</button></div></dialog>
 </main><script>
 let tasks=['Wake up at 7 AM and pray','Namaz (5 times)','Working','Go to work','Cycling','Gym','Laptop work','Driving'];
-let ids=tasks.map((t,i)=>i),next=15;
-const saveTasks=()=>save('tasks',{tasks,ids,next});
+let ids=tasks.map((t,i)=>i),next=15,times={};
+const saveTasks=()=>save('tasks',{tasks,ids,next,times});
+const t12=v=>{const[h,mi]=v.split(':').map(Number);return(h%12||12)+':'+String(mi).padStart(2,'0')+(h<12?' AM':' PM')};
+const tlabel=id=>{const t=times[id];return t?t12(t[0])+(t[1]?' – '+t12(t[1]):''):'+ Time'};
+function live(){const d=new Date(),n=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+ document.querySelectorAll('[data-time]').forEach(b=>{const t=times[b.dataset.time];b.classList.toggle('live',!!(t&&t[1]&&(t[0]<=t[1]?n>=t[0]&&n<t[1]:n>=t[0]||n<t[1])))})}
+setInterval(live,30000);
+let tid=null;
 const now=new Date();let y=now.getFullYear(),m=now.getMonth(),marks={},ready=false,col=null,queue=Promise.resolve(),token=0,z=1;
 const $=id=>document.getElementById(id),key=()=>'grid-'+y+'-'+(m+1);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -113,10 +122,10 @@ function draw(jump){const L=new Date(y,m+1,0).getDate(),cur=y===now.getFullYear(
  $('dash').innerHTML=`<div class="top"><div class="ring" style="--p:${score}"><b>${score}%</b></div><div class="stats"><div><b>${done}</b>Done</div><div><b>${miss}</b>Missed</div><div><b>${today}</b>Today</div></div></div><div style="display:flex;justify-content:space-between;margin-top:12px;font-size:.8rem"><b>Month progress</b><span class="big">${pct}%<small>${done} of ${n*L}</small></span></div><div style="height:12px;border-radius:9px;background:var(--line);overflow:hidden"><div style="height:100%;width:${pct}%;min-width:${done?6:0}px;background:var(--a)"></div></div><div class="daily">Daily progress</div><div class="spark" aria-label="Daily progress">${bars}</div>`;
  for(let d=1;d<=L;d++)h+=`<th class="${d===cur?'now':''}"><strong>${d}</strong><span>${new Date(y,m,d).toLocaleDateString('en-US',{weekday:'short'})}</span></th>`;
  h+='<th>Score</th>';
- tasks.forEach((t,i)=>{h+=`</tr><tr><th><div class="task"><em>${i+1}</em><textarea rows="1" data-i="${i}" aria-label="Task ${i+1}" maxlength="50">${esc(t)}</textarea></div></th>`;
+ tasks.forEach((t,i)=>{h+=`</tr><tr><th><div class="task"><em>${i+1}</em><textarea rows="1" data-i="${i}" aria-label="Task ${i+1}" maxlength="50">${esc(t)}</textarea></div><button class="tm${times[ids[i]]?' set':''}" data-time="${ids[i]}" aria-label="Time for task ${i+1}">⏰ ${tlabel(ids[i])}</button></th>`;
   for(let d=1;d<=L;d++){const v=marks[ids[i]+'_'+d]||0;h+=`<td><button class="v${v}" data-k="${ids[i]}_${d}" aria-label="Task ${i+1}, day ${d}, ${v>0?'done':v<0?'not done':'empty'}">${v>0?'✓':v<0?'✗':''}</button></td>`}
   let c=0;for(let d=1;d<=past;d++)if(marks[ids[i]+'_'+d]>0)c++;h+=`<td class="pc">${past?Math.round(c*100/past):0}%</td>`});
- g.innerHTML=h+'</tr></table>';g.firstChild.style.zoom=z;g.scrollLeft=jump?0:left;reports()}
+ g.innerHTML=h+'</tr></table>';g.firstChild.style.zoom=z;g.scrollLeft=jump?0:left;live();reports()}
 async function load(){const t=++token;ready=false;marks={};draw(true);
  try{const k=key(),x=all[k]?{marks:all[k]}:await read(k);if(t!==token)return;marks=(x&&x.marks)||{};ready=true;note(col?'Your data saves automatically':'Data is saved only in this browser');draw(true)}
  catch(e){note('Data did not load. Reopen the page.')}}
@@ -128,10 +137,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(b.id==='prev'||b.id==='next'){picker(false);const n=new Date(y,m+(b.id==='next'?1:-1),1);y=n.getFullYear();m=n.getMonth();load();return}
  if(b.id==='in'||b.id==='out'){z=Math.min(1.6,Math.max(.25,z*(b.id==='in'?1.25:.8)));draw();return}
  if(b.id==='fit'){const g=$('grid'),t=g.firstChild;t.style.zoom=1;z=Math.min(1,(g.clientWidth-2)/t.offsetWidth);draw();return}
- if(!ready)return;const k=b.dataset.k;
+ if(b.id==='tcancel'){$('tdlg').close();return}
+ if(!ready)return;
+ if(b.dataset.time!==undefined){tid=b.dataset.time;const t=times[tid]||['',''];$('tname').textContent=tasks[ids.indexOf(+tid)]||'Task';$('tfrom').value=t[0];$('tto').value=t[1];$('terr').textContent='';$('tdlg').showModal();return}
+ if(b.id==='tsave'||b.id==='tclear'){const f=$('tfrom').value;if(b.id==='tsave'){if(!f){$('terr').textContent='Shuru ka time chunein.';return}times[tid]=[f,$('tto').value]}else delete times[tid];saveTasks();$('tdlg').close();draw();return}
+ const k=b.dataset.k;
  if(k){const v=marks[k]||0;marks[k]=v===0?1:v===1?-1:0;save(key(),{marks});draw()}
  else if(b.id==='add'&&tasks.length<15){tasks.push('New task');ids.push(next++);saveTasks();draw()}
- else if(b.id==='del'&&tasks.length>1){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to remove';return}delete b.dataset.sure;b.textContent='Remove last task';tasks.pop();ids.pop();saveTasks();draw()}});
+ else if(b.id==='del'&&tasks.length>1){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to remove';return}delete b.dataset.sure;b.textContent='Remove last task';tasks.pop();delete times[ids.pop()];saveTasks();draw()}});
 document.addEventListener('change',e=>{if(e.target.id==='ndate'){if(e.target.value)openNote(e.target.value);return}const i=e.target.dataset.i;if(i===undefined||!ready)return;tasks[i]=e.target.value.trim();saveTasks();reports()});
 function setZoom(v){const g=$('grid'),t=g.firstChild;t.style.zoom=1;const min=Math.min(1,(g.clientWidth-2)/t.offsetWidth);z=Math.min(1.8,Math.max(min,v));t.style.zoom=z}
 let pinch=null;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
@@ -157,7 +170,7 @@ G.addEventListener('contextmenu',e=>{if(e.target.closest('.task'))e.preventDefau
 G.addEventListener('click',e=>{const c=e.target.closest('.task');if(c&&!dragged)c.querySelector('textarea').focus();dragged=false});
 async function start(){draw();
  try{if(window.claude&&claude.use){const db=await claude.use('db'),user=await claude.use('user');if(db&&user)col=db.collection('data/users/'+await user.id())}}catch(e){col=null}
- try{const x=await read('tasks');if(x&&x.tasks){tasks=x.tasks;ids=x.ids||tasks.map((t,i)=>i);next=x.next||15}await history();await load();await openNote(iso(now))}
+ try{const x=await read('tasks');if(x&&x.tasks){tasks=x.tasks;ids=x.ids||tasks.map((t,i)=>i);next=x.next||15;times=x.times||{}}await history();await load();await openNote(iso(now))}
  catch(e){note('Data did not load. Reopen the page.')}}
 start();
 </script><script>
